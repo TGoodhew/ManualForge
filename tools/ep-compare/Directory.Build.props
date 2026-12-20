@@ -1,0 +1,10 @@
+<Project>
+  <!-- The repository's settings, then this tool's own: each build keeps its own bin and obj, because the
+       two restore different packages and both put an onnxruntime.dll in the output. -->
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+  <PropertyGroup>
+    <OrtBuild Condition="'$(OrtBuild)' == ''">WinML</OrtBuild>
+    <BaseIntermediateOutputPath>obj\$(OrtBuild)\</BaseIntermediateOutputPath>
+    <BaseOutputPath>bin\$(OrtBuild)\</BaseOutputPath>
+  </PropertyGroup>
+</Project>

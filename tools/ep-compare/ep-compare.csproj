@@ -1,0 +1,59 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    #88: compares OCR execution providers outside ManualForge. See README.md.
+
+      -p:OrtBuild=WinML    (default) CPU and DirectML, from Windows ML's onnxruntime.dll
+      -p:OrtBuild=Nvidia   CPU, CUDA and TensorRT, from the packages ManualForge ships
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>ep-compare</AssemblyName>
+    <RootNamespace>EpCompare</RootNamespace>
+    <TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.18362.0</SupportedOSPlatformVersion>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- Not in ManualForge.slnx, so it pins its own versions rather than adding to the shared list. -->
+    <ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <!-- Ship the DirectML.dll that comes with Windows ML, rather than use whichever Windows has. -->
+    <WinMLCopyDirectML>true</WinMLCopyDirectML>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(OrtBuild)' == 'WinML'">
+    <DefineConstants>$(DefineConstants);WINML</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="*.cs" />
+    <PackageReference Include="PaddleOcrNet" Version="2.2.1-tensorrt.3" />
+    <PackageReference Include="PDFtoImage" Version="5.4.0" />
+    <PackageReference Include="System.Diagnostics.PerformanceCounter" Version="10.0.12" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(OrtBuild)' == 'Nvidia'">
+    <PackageReference Include="PaddleOcrNet.Gpu" Version="2.2.1-tensorrt.3" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(OrtBuild)' == 'WinML'">
+    <PackageReference Include="Microsoft.Windows.AI.MachineLearning" Version="2.6.93" />
+    <!-- PaddleOcrNet brings the CPU runtime, whose onnxruntime.dll would collide with Windows ML's. -->
+    <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.30.0" ExcludeAssets="all" />
+    <PackageReference Include="Microsoft.ML.OnnxRuntime.Managed" Version="1.30.0" />
+  </ItemGroup>
+
+  <!--
+    Windows ML's own Microsoft.ML.OnnxRuntime.dll is assembly version 0.0.0.0, and PaddleOcrNet asks for
+    1.30.0.0, which .NET will not satisfy with a lower one. So the managed half comes from
+    Microsoft.ML.OnnxRuntime.Managed, and only the native half from Windows ML.
+  -->
+  <Target Name="DropWindowsMLManagedOrt" AfterTargets="ResolvePackageAssets" Condition="'$(OrtBuild)' == 'WinML'">
+    <ItemGroup>
+      <ResolvedCompileFileDefinitions Remove="@(ResolvedCompileFileDefinitions)"
+        Condition="'%(ResolvedCompileFileDefinitions.NuGetPackageId)' == 'Microsoft.Windows.AI.MachineLearning' and '%(ResolvedCompileFileDefinitions.Filename)' == 'Microsoft.ML.OnnxRuntime'" />
+      <RuntimeCopyLocalItems Remove="@(RuntimeCopyLocalItems)"
+        Condition="'%(RuntimeCopyLocalItems.NuGetPackageId)' == 'Microsoft.Windows.AI.MachineLearning' and '%(RuntimeCopyLocalItems.Filename)' == 'Microsoft.ML.OnnxRuntime'" />
+    </ItemGroup>
+  </Target>
+
+</Project>
