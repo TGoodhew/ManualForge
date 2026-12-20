@@ -43,16 +43,29 @@ Only `report.md` from a run is fit to commit.
 - **Fallbacks:** PaddleOcrNet quietly reads on the CPU when a provider fails. Here that stops the run.
 - **DirectML with more than one page in flight:** use `--sessions per-page`. With one shared session, both
   tries on the RX 7700S (two and three pages, 20 Dec 2026) ended in `887A0005`, GPU device suspended, and no report.
+- **Pages in flight on 8 GB:** keep to one on the RX 7700S. Two, a session each, spilled 3.6 GB into system
+  memory over the 280 pages and were no faster.
+- **Sleep:** `run` doesn't keep the PC awake, and nothing is saved until it ends. The CPU took 50 minutes on
+  the Framework 16, so stop the PC sleeping first.
 - **Short runs:** `--limit 40` takes pages evenly from all six books. Compare it only with runs of the same limit.
+
+## Results so far
+
+The reports are in `docs/measurements/ep-compare/`, and [this comment on #88](https://github.com/TGoodhew/ManualForge/issues/88#issuecomment-7890960995) sums up the
+runs of 20 December 2026, with the word comparisons and the GPU errors seen that day.
+
+On the RTX 5070 Ti, CUDA read 73.4 pages a minute and TensorRT 168.5, against ManualForge's own 78.4 and 151.4.
 
 ## Not done yet
 
 - **AMD's own provider (`AMDGPUExecutionProvider`).** Windows ML offers it, but it has to be downloaded, and
   PaddleOcrNet can only be asked for the providers it knows by name. It needs a change to the fork.
-- **The check on the RTX 5070 Ti.** #88 asks that this tool's CUDA and TensorRT figures match ManualForge's
-  (78.4 and 151.4 pages a minute) before its AMD figures are trusted. The `Nvidia` build hasn't been built or run.
+- **A long DirectML run on the RX 7700S.** The laptop blue-screened (`0x119`) about 11 minutes after two full
+  runs on it, and the cause isn't known. #88 needs a long run without GPU errors before DirectML is chosen.
+- **Accuracy.** CUDA reads about 2.6% of words differently from the CPU, and DirectML 0.1%. Neither has been
+  checked against the ground-truth baselines.
 - **ManualForge's own passes.** It also reads lone characters and splits tall stacks after PaddleOcrNet, and
-  its figures include drawing the pages. Neither is here, so expect a difference on the 5070 Ti to account for.
+  its figures include drawing the pages. Neither is here, so the figures won't match ManualForge's exactly.
 
 ## Windows ML and PaddleOcrNet
 
